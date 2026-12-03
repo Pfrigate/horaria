@@ -1,0 +1,36 @@
+# Entorno virtual
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Pruebas y cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Salida de la CLI (python -m horario_cpsat escribe aquí por defecto)
+salida/
+
+# Datos de entrada locales: contienen nombres y disponibilidad reales de docentes.
+# Los datos de referencia viven en el repositorio original (Horarios/data).
+data/
+
+# Variables de entorno y logs
+.env
+*.log
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini
