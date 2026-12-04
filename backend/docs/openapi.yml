@@ -1,0 +1,5698 @@
+openapi: 3.0.3
+info:
+  title: Horaria API
+  version: 1.0.0
+  description: Backend SaaS multiinstitución para la generación de horarios académicos
+    con CP-SAT.
+paths:
+  /api/v1/audit-logs/:
+    get:
+      operationId: audit_logs_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+      - in: query
+        name: entity
+        schema:
+          type: string
+      - in: query
+        name: entity_id
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: user
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - audit-logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogList'
+          description: ''
+  /api/v1/audit-logs/{id}/:
+    get:
+      operationId: audit_logs_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este registro de auditoría.
+        required: true
+      tags:
+      - audit-logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLog'
+          description: ''
+  /api/v1/auth/change-password/:
+    post:
+      operationId: auth_change_password_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '205':
+          description: Token revocado
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: Alta de una institución nueva con su administrador y licencia DEMO.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/classrooms/:
+    get:
+      operationId: classrooms_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: string
+      - in: query
+        name: classroom_type
+        schema:
+          type: string
+          enum:
+          - CLASSROOM
+          - LABORATORY
+          - OTHER
+        description: |-
+          * `CLASSROOM` - Aula
+          * `LABORATORY` - Laboratorio
+          * `OTHER` - Otro
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - classrooms
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClassroomList'
+          description: ''
+    post:
+      operationId: classrooms_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - classrooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassroomRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClassroomRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClassroomRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classroom'
+          description: ''
+  /api/v1/classrooms/{id}/:
+    get:
+      operationId: classrooms_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este salón.
+        required: true
+      tags:
+      - classrooms
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classroom'
+          description: ''
+    put:
+      operationId: classrooms_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este salón.
+        required: true
+      tags:
+      - classrooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassroomRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClassroomRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClassroomRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classroom'
+          description: ''
+    patch:
+      operationId: classrooms_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este salón.
+        required: true
+      tags:
+      - classrooms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedClassroomRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedClassroomRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedClassroomRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Classroom'
+          description: ''
+    delete:
+      operationId: classrooms_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este salón.
+        required: true
+      tags:
+      - classrooms
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/groups/:
+    get:
+      operationId: groups_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: educational_program
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: shift
+        schema:
+          type: string
+          enum:
+          - MATUTINO
+          - VESPERTINO
+        description: |-
+          Materia.turno
+
+          * `MATUTINO` - Matutino
+          * `VESPERTINO` - Vespertino
+      tags:
+      - groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAcademicGroupList'
+          description: ''
+    post:
+      operationId: groups_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicGroupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcademicGroupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcademicGroupRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicGroup'
+          description: ''
+  /api/v1/groups/{id}/:
+    get:
+      operationId: groups_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este grupo académico.
+        required: true
+      tags:
+      - groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicGroup'
+          description: ''
+    put:
+      operationId: groups_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este grupo académico.
+        required: true
+      tags:
+      - groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicGroupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcademicGroupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcademicGroupRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicGroup'
+          description: ''
+    patch:
+      operationId: groups_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este grupo académico.
+        required: true
+      tags:
+      - groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAcademicGroupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAcademicGroupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAcademicGroupRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicGroup'
+          description: ''
+    delete:
+      operationId: groups_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este grupo académico.
+        required: true
+      tags:
+      - groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/institutions/:
+    get:
+      operationId: institutions_list
+      description: 'Instituciones visibles para el usuario. No usa X-Institution-ID:
+        es el catálogo de tenants.'
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - institutions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInstitutionList'
+          description: ''
+    post:
+      operationId: institutions_create
+      description: 'Instituciones visibles para el usuario. No usa X-Institution-ID:
+        es el catálogo de tenants.'
+      tags:
+      - institutions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstitutionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InstitutionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InstitutionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+          description: ''
+  /api/v1/institutions/{id}/:
+    get:
+      operationId: institutions_retrieve
+      description: 'Instituciones visibles para el usuario. No usa X-Institution-ID:
+        es el catálogo de tenants.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este institución.
+        required: true
+      tags:
+      - institutions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+          description: ''
+    put:
+      operationId: institutions_update
+      description: 'Instituciones visibles para el usuario. No usa X-Institution-ID:
+        es el catálogo de tenants.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este institución.
+        required: true
+      tags:
+      - institutions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstitutionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InstitutionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InstitutionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+          description: ''
+    patch:
+      operationId: institutions_partial_update
+      description: 'Instituciones visibles para el usuario. No usa X-Institution-ID:
+        es el catálogo de tenants.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este institución.
+        required: true
+      tags:
+      - institutions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInstitutionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInstitutionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInstitutionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+          description: ''
+    delete:
+      operationId: institutions_destroy
+      description: 'Instituciones visibles para el usuario. No usa X-Institution-ID:
+        es el catálogo de tenants.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este institución.
+        required: true
+      tags:
+      - institutions
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/licensing/current/:
+    get:
+      operationId: licensing_current_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      tags:
+      - licensing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstitutionLicense'
+          description: ''
+  /api/v1/licensing/plans/:
+    get:
+      operationId: licensing_plans_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - licensing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LicensePlan'
+          description: ''
+  /api/v1/licensing/status/:
+    get:
+      operationId: licensing_status_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      tags:
+      - licensing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/licensing/usage/:
+    get:
+      operationId: licensing_usage_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      tags:
+      - licensing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/memberships/:
+    get:
+      operationId: memberships_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - COORDINATOR
+          - INSTITUTION_ADMIN
+          - VIEWER
+        description: |-
+          * `INSTITUTION_ADMIN` - Administrador de institución
+          * `COORDINATOR` - Coordinador
+          * `VIEWER` - Consulta
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - memberships
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMembershipList'
+          description: ''
+    post:
+      operationId: memberships_create
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/memberships/{id}/:
+    get:
+      operationId: memberships_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este membresía.
+        required: true
+      tags:
+      - memberships
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+    put:
+      operationId: memberships_update
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este membresía.
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+    patch:
+      operationId: memberships_partial_update
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este membresía.
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMembershipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMembershipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMembershipRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+    delete:
+      operationId: memberships_destroy
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este membresía.
+        required: true
+      tags:
+      - memberships
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/periods/:
+    get:
+      operationId: periods_list
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: query
+        name: code
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - periods
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAcademicPeriodList'
+          description: ''
+    post:
+      operationId: periods_create
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicPeriodRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcademicPeriodRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcademicPeriodRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicPeriod'
+          description: ''
+  /api/v1/periods/{id}/:
+    get:
+      operationId: periods_retrieve
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este periodo académico.
+        required: true
+      tags:
+      - periods
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicPeriod'
+          description: ''
+    put:
+      operationId: periods_update
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este periodo académico.
+        required: true
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicPeriodRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcademicPeriodRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcademicPeriodRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicPeriod'
+          description: ''
+    patch:
+      operationId: periods_partial_update
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este periodo académico.
+        required: true
+      tags:
+      - periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAcademicPeriodRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAcademicPeriodRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAcademicPeriodRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicPeriod'
+          description: ''
+    delete:
+      operationId: periods_destroy
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este periodo académico.
+        required: true
+      tags:
+      - periods
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/schedules/:
+    get:
+      operationId: schedules_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ARCHIVED
+          - DRAFT
+          - PUBLISHED
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicado
+          * `ARCHIVED` - Archivado
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleList'
+          description: ''
+  /api/v1/schedules/{id}/:
+    get:
+      operationId: schedules_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleDetail'
+          description: ''
+  /api/v1/schedules/{id}/archive/:
+    post:
+      operationId: schedules_archive_create
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+  /api/v1/schedules/{id}/by-classroom/{classroom_id}/:
+    get:
+      operationId: schedules_by_classroom_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: classroom_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]+$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ARCHIVED
+          - DRAFT
+          - PUBLISHED
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicado
+          * `ARCHIVED` - Archivado
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleSessionList'
+          description: ''
+  /api/v1/schedules/{id}/by-group/{group_id}/:
+    get:
+      operationId: schedules_by_group_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: group_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]+$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ARCHIVED
+          - DRAFT
+          - PUBLISHED
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicado
+          * `ARCHIVED` - Archivado
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleSessionList'
+          description: ''
+  /api/v1/schedules/{id}/by-teacher/{teacher_id}/:
+    get:
+      operationId: schedules_by_teacher_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ARCHIVED
+          - DRAFT
+          - PUBLISHED
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicado
+          * `ARCHIVED` - Archivado
+      - in: path
+        name: teacher_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]+$
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleSessionList'
+          description: ''
+  /api/v1/schedules/{id}/export/:
+    get:
+      operationId: schedules_export_retrieve
+      description: Exportación protegida por licencia (allow_exports).
+      parameters:
+      - in: query
+        name: fmt
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/schedules/{id}/publish/:
+    post:
+      operationId: schedules_publish_create
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+  /api/v1/schedules/{id}/sessions/:
+    get:
+      operationId: schedules_sessions_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este horario.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ARCHIVED
+          - DRAFT
+          - PUBLISHED
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicado
+          * `ARCHIVED` - Archivado
+      - in: query
+        name: version
+        schema:
+          type: integer
+      tags:
+      - schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleSessionList'
+          description: ''
+  /api/v1/scheduling/configurations/:
+    get:
+      operationId: scheduling_configurations_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - scheduling
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSchedulingConfigurationList'
+          description: ''
+    post:
+      operationId: scheduling_configurations_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - scheduling
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulingConfigurationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SchedulingConfigurationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SchedulingConfigurationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingConfiguration'
+          description: ''
+  /api/v1/scheduling/configurations/{id}/:
+    get:
+      operationId: scheduling_configurations_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este configuración de generación.
+        required: true
+      tags:
+      - scheduling
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingConfiguration'
+          description: ''
+    put:
+      operationId: scheduling_configurations_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este configuración de generación.
+        required: true
+      tags:
+      - scheduling
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulingConfigurationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SchedulingConfigurationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SchedulingConfigurationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingConfiguration'
+          description: ''
+    patch:
+      operationId: scheduling_configurations_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este configuración de generación.
+        required: true
+      tags:
+      - scheduling
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSchedulingConfigurationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSchedulingConfigurationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSchedulingConfigurationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingConfiguration'
+          description: ''
+    delete:
+      operationId: scheduling_configurations_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este configuración de generación.
+        required: true
+      tags:
+      - scheduling
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/scheduling/generations/:
+    get:
+      operationId: scheduling_generations_list
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: configuration
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: solver_status
+        schema:
+          type: string
+          enum:
+          - FACTIBLE
+          - INFACTIBLE
+          - MEJOR_INFACTIBLE
+          - OPTIMO
+          - SIN_SOLUCION
+        description: |-
+          * `OPTIMO` - Optimo
+          * `FACTIBLE` - Factible
+          * `INFACTIBLE` - Infactible
+          * `MEJOR_INFACTIBLE` - Mejor Infactible
+          * `SIN_SOLUCION` - Sin Solucion
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - CANCELLED
+          - COMPLETED
+          - FAILED
+          - PENDING
+          - RUNNING
+        description: |-
+          * `PENDING` - Pendiente
+          * `RUNNING` - En ejecución
+          * `COMPLETED` - Completada
+          * `FAILED` - Fallida
+          * `CANCELLED` - Cancelada
+      tags:
+      - scheduling
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedScheduleGenerationList'
+          description: ''
+    post:
+      operationId: scheduling_generations_create
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      tags:
+      - scheduling
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerationRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerationRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleGeneration'
+          description: ''
+  /api/v1/scheduling/generations/{id}/:
+    get:
+      operationId: scheduling_generations_retrieve
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este generación de horario.
+        required: true
+      tags:
+      - scheduling
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleGeneration'
+          description: ''
+  /api/v1/scheduling/generations/{id}/cancel/:
+    post:
+      operationId: scheduling_generations_cancel_create
+      description: Resuelve request.institution y request.membership_role tras autenticar
+        y antes de los permisos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este generación de horario.
+        required: true
+      tags:
+      - scheduling
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleGeneration'
+          description: ''
+  /api/v1/subjects/:
+    get:
+      operationId: subjects_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: session_duration
+        schema:
+          type: integer
+      tags:
+      - subjects
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSubjectList'
+          description: ''
+    post:
+      operationId: subjects_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - subjects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+          description: ''
+  /api/v1/subjects/{id}/:
+    get:
+      operationId: subjects_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este materia.
+        required: true
+      tags:
+      - subjects
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+          description: ''
+    put:
+      operationId: subjects_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este materia.
+        required: true
+      tags:
+      - subjects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubjectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+          description: ''
+    patch:
+      operationId: subjects_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este materia.
+        required: true
+      tags:
+      - subjects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSubjectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubjectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubjectRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+          description: ''
+    delete:
+      operationId: subjects_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este materia.
+        required: true
+      tags:
+      - subjects
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/teacher-availability/:
+    get:
+      operationId: teacher_availability_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: availability_type
+        schema:
+          type: string
+          enum:
+          - AVAILABLE
+          - UNAVAILABLE
+        description: |-
+          * `AVAILABLE` - Disponible
+          * `UNAVAILABLE` - No disponible
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: teacher
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: weekday
+        schema:
+          type: string
+          enum:
+          - FRIDAY
+          - MONDAY
+          - SATURDAY
+          - SUNDAY
+          - THURSDAY
+          - TUESDAY
+          - WEDNESDAY
+        description: |-
+          * `MONDAY` - Lunes
+          * `TUESDAY` - Martes
+          * `WEDNESDAY` - Miércoles
+          * `THURSDAY` - Jueves
+          * `FRIDAY` - Viernes
+          * `SATURDAY` - Sábado
+          * `SUNDAY` - Domingo
+      tags:
+      - teacher-availability
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeacherAvailabilityList'
+          description: ''
+    post:
+      operationId: teacher_availability_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - teacher-availability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailabilityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailabilityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailabilityRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherAvailability'
+          description: ''
+  /api/v1/teacher-availability/{id}/:
+    get:
+      operationId: teacher_availability_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este disponibilidad docente.
+        required: true
+      tags:
+      - teacher-availability
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherAvailability'
+          description: ''
+    put:
+      operationId: teacher_availability_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este disponibilidad docente.
+        required: true
+      tags:
+      - teacher-availability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailabilityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailabilityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeacherAvailabilityRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherAvailability'
+          description: ''
+    patch:
+      operationId: teacher_availability_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este disponibilidad docente.
+        required: true
+      tags:
+      - teacher-availability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTeacherAvailabilityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTeacherAvailabilityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTeacherAvailabilityRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherAvailability'
+          description: ''
+    delete:
+      operationId: teacher_availability_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este disponibilidad docente.
+        required: true
+      tags:
+      - teacher-availability
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/teachers/:
+    get:
+      operationId: teachers_list
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - teachers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeacherList'
+          description: ''
+    post:
+      operationId: teachers_create
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      tags:
+      - teachers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+          description: ''
+  /api/v1/teachers/{id}/:
+    get:
+      operationId: teachers_retrieve
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este docente.
+        required: true
+      tags:
+      - teachers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+          description: ''
+    put:
+      operationId: teachers_update
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este docente.
+        required: true
+      tags:
+      - teachers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+          description: ''
+    patch:
+      operationId: teachers_partial_update
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este docente.
+        required: true
+      tags:
+      - teachers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTeacherRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTeacherRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTeacherRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+          description: ''
+    delete:
+      operationId: teachers_destroy
+      description: 'Para viewsets tenant: valida el límite `license_resource` en altas
+        y reactivaciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este docente.
+        required: true
+      tags:
+      - teachers
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/teaching-assignments/:
+    get:
+      operationId: teaching_assignments_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: academic_group
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: academic_period
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: classroom
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: subject
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: teacher
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - teaching-assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeachingAssignmentList'
+          description: ''
+    post:
+      operationId: teaching_assignments_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - teaching-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeachingAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeachingAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeachingAssignmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingAssignment'
+          description: ''
+  /api/v1/teaching-assignments/{id}/:
+    get:
+      operationId: teaching_assignments_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este asignación académica.
+        required: true
+      tags:
+      - teaching-assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingAssignment'
+          description: ''
+    put:
+      operationId: teaching_assignments_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este asignación académica.
+        required: true
+      tags:
+      - teaching-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeachingAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TeachingAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TeachingAssignmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingAssignment'
+          description: ''
+    patch:
+      operationId: teaching_assignments_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este asignación académica.
+        required: true
+      tags:
+      - teaching-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTeachingAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTeachingAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTeachingAssignmentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingAssignment'
+          description: ''
+    delete:
+      operationId: teaching_assignments_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este asignación académica.
+        required: true
+      tags:
+      - teaching-assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/time-slots/:
+    get:
+      operationId: time_slots_list
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      - in: query
+        name: weekday
+        schema:
+          type: string
+          enum:
+          - FRIDAY
+          - MONDAY
+          - SATURDAY
+          - SUNDAY
+          - THURSDAY
+          - TUESDAY
+          - WEDNESDAY
+        description: |-
+          * `MONDAY` - Lunes
+          * `TUESDAY` - Martes
+          * `WEDNESDAY` - Miércoles
+          * `THURSDAY` - Jueves
+          * `FRIDAY` - Viernes
+          * `SATURDAY` - Sábado
+          * `SUNDAY` - Domingo
+      tags:
+      - time-slots
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimeSlotList'
+          description: ''
+    post:
+      operationId: time_slots_create
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      tags:
+      - time-slots
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSlot'
+          description: ''
+  /api/v1/time-slots/{id}/:
+    get:
+      operationId: time_slots_retrieve
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este franja horaria.
+        required: true
+      tags:
+      - time-slots
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSlot'
+          description: ''
+    put:
+      operationId: time_slots_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este franja horaria.
+        required: true
+      tags:
+      - time-slots
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSlot'
+          description: ''
+    patch:
+      operationId: time_slots_partial_update
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este franja horaria.
+        required: true
+      tags:
+      - time-slots
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTimeSlotRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTimeSlotRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTimeSlotRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSlot'
+          description: ''
+    delete:
+      operationId: time_slots_destroy
+      description: 'CRUD aislado por institución: el queryset siempre se filtra por
+        request.institution.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este franja horaria.
+        required: true
+      tags:
+      - time-slots
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/users/:
+    get:
+      operationId: users_list
+      description: |-
+        Usuarios de la institución activa. Alta = usuario (o existente) + membresía.
+
+        Las modificaciones de rol/estado se hacen en /memberships/; DELETE desactiva la membresía,
+        nunca la cuenta global (un usuario puede pertenecer a otras instituciones).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInstitutionUserList'
+          description: ''
+    post:
+      operationId: users_create
+      description: |-
+        Usuarios de la institución activa. Alta = usuario (o existente) + membresía.
+
+        Las modificaciones de rol/estado se hacen en /memberships/; DELETE desactiva la membresía,
+        nunca la cuenta global (un usuario puede pertenecer a otras instituciones).
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstitutionUserRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InstitutionUserRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InstitutionUserRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstitutionUser'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: users_retrieve
+      description: |-
+        Usuarios de la institución activa. Alta = usuario (o existente) + membresía.
+
+        Las modificaciones de rol/estado se hacen en /memberships/; DELETE desactiva la membresía,
+        nunca la cuenta global (un usuario puede pertenecer a otras instituciones).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este usuario.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstitutionUser'
+          description: ''
+    delete:
+      operationId: users_destroy
+      description: |-
+        Usuarios de la institución activa. Alta = usuario (o existente) + membresía.
+
+        Las modificaciones de rol/estado se hacen en /memberships/; DELETE desactiva la membresía,
+        nunca la cuenta global (un usuario puede pertenecer a otras instituciones).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un Cadena UUID que identifique este usuario.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+components:
+  schemas:
+    AcademicGroup:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        academic_period:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        code:
+          type: string
+          description: Materia.grupo (etiqueta).
+          maxLength: 40
+        grade_or_semester:
+          type: string
+          maxLength: 40
+        student_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        shift:
+          allOf:
+          - $ref: '#/components/schemas/ShiftEnum'
+          description: |-
+            Materia.turno
+
+            * `MATUTINO` - Matutino
+            * `VESPERTINO` - Vespertino
+        educational_program:
+          type: string
+          description: Materia.programa_educativo
+          maxLength: 80
+        is_active:
+          type: boolean
+      required:
+      - academic_period
+      - code
+      - created_at
+      - educational_program
+      - id
+      - institution
+      - name
+      - shift
+      - updated_at
+    AcademicGroupRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        academic_period:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          minLength: 1
+          description: Materia.grupo (etiqueta).
+          maxLength: 40
+        grade_or_semester:
+          type: string
+          maxLength: 40
+        student_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        shift:
+          allOf:
+          - $ref: '#/components/schemas/ShiftEnum'
+          description: |-
+            Materia.turno
+
+            * `MATUTINO` - Matutino
+            * `VESPERTINO` - Vespertino
+        educational_program:
+          type: string
+          minLength: 1
+          description: Materia.programa_educativo
+          maxLength: 80
+        is_active:
+          type: boolean
+      required:
+      - academic_period
+      - code
+      - educational_program
+      - name
+      - shift
+    AcademicPeriod:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        code:
+          type: string
+          maxLength: 40
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        is_active:
+          type: boolean
+      required:
+      - code
+      - created_at
+      - end_date
+      - id
+      - institution
+      - name
+      - start_date
+      - updated_at
+    AcademicPeriodRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        is_active:
+          type: boolean
+      required:
+      - code
+      - end_date
+      - name
+      - start_date
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        user_email:
+          type: string
+          format: email
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+          maxLength: 40
+        entity:
+          type: string
+          maxLength: 80
+        entity_id:
+          type: string
+          maxLength: 64
+        changes: {}
+        ip_address:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - created_at
+      - entity
+      - id
+      - user_email
+    AvailabilityTypeEnum:
+      enum:
+      - AVAILABLE
+      - UNAVAILABLE
+      type: string
+      description: |-
+        * `AVAILABLE` - Disponible
+        * `UNAVAILABLE` - No disponible
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - current_password
+      - new_password
+    Classroom:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        building:
+          type: string
+          description: Salon.edificio
+          maxLength: 40
+        code:
+          type: string
+          description: Salon.numero_interior
+          maxLength: 40
+        capacity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: No lo aplica el solver.
+        classroom_type:
+          $ref: '#/components/schemas/ClassroomTypeEnum'
+        is_active:
+          type: boolean
+      required:
+      - building
+      - code
+      - created_at
+      - id
+      - institution
+      - name
+      - updated_at
+    ClassroomRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        building:
+          type: string
+          minLength: 1
+          description: Salon.edificio
+          maxLength: 40
+        code:
+          type: string
+          minLength: 1
+          description: Salon.numero_interior
+          maxLength: 40
+        capacity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: No lo aplica el solver.
+        classroom_type:
+          $ref: '#/components/schemas/ClassroomTypeEnum'
+        is_active:
+          type: boolean
+      required:
+      - building
+      - code
+      - name
+    ClassroomTypeEnum:
+      enum:
+      - CLASSROOM
+      - LABORATORY
+      - OTHER
+      type: string
+      description: |-
+        * `CLASSROOM` - Aula
+        * `LABORATORY` - Laboratorio
+        * `OTHER` - Otro
+    GenerationRequestRequest:
+      type: object
+      properties:
+        configuration:
+          type: string
+          format: uuid
+      required:
+      - configuration
+    GenerationStatusEnum:
+      enum:
+      - PENDING
+      - RUNNING
+      - COMPLETED
+      - FAILED
+      - CANCELLED
+      type: string
+      description: |-
+        * `PENDING` - Pendiente
+        * `RUNNING` - En ejecución
+        * `COMPLETED` - Completada
+        * `FAILED` - Fallida
+        * `CANCELLED` - Cancelada
+    Institution:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Nombre
+          maxLength: 200
+        code:
+          type: string
+          title: Código
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        legal_name:
+          type: string
+          title: Razón social
+          maxLength: 255
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        timezone:
+          type: string
+          maxLength: 64
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - is_active
+      - name
+      - updated_at
+    InstitutionLicense:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/LicensePlan'
+          readOnly: true
+        license_key:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/LicenseStatusEnum'
+        effective_status:
+          type: string
+          readOnly: true
+        is_valid:
+          type: boolean
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        max_teachers_override:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - effective_status
+      - id
+      - institution
+      - is_valid
+      - license_key
+      - plan
+      - updated_at
+    InstitutionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nombre
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          title: Código
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        legal_name:
+          type: string
+          title: Razón social
+          maxLength: 255
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - code
+      - name
+    InstitutionUser:
+      type: object
+      description: 'Usuario visto desde una institución: incluye su rol en ella.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        first_name:
+          type: string
+          title: Nombre
+          maxLength: 150
+        last_name:
+          type: string
+          title: Apellido
+          maxLength: 150
+        phone:
+          type: string
+          title: Teléfono
+          maxLength: 30
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Activo
+          description: Indica si el usuario debe ser tratado como un usuario activo.
+            Desactive este campo en lugar de eliminar usuarios.
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Último ingreso
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Fecha de creación
+        membership:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - id
+      - is_active
+      - last_login
+      - membership
+    InstitutionUserRequest:
+      type: object
+      description: 'Usuario visto desde una institución: incluye su rol en ella.'
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          title: Nombre
+          maxLength: 150
+        last_name:
+          type: string
+          title: Apellido
+          maxLength: 150
+        phone:
+          type: string
+          title: Teléfono
+          maxLength: 30
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          writeOnly: true
+          default: VIEWER
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+    LicensePlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+        max_teachers:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        max_institutions:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: Instituciones que un mismo administrador puede crear/poseer.
+        max_users:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        max_academic_periods:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        max_schedules:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: Horarios no archivados + generaciones en curso.
+        allow_exports:
+          type: boolean
+        allow_advanced_constraints:
+          type: boolean
+        allow_schedule_generation:
+          type: boolean
+        duration_days:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: Vacío = sin vencimiento.
+        is_demo:
+          type: boolean
+      required:
+      - code
+      - id
+      - name
+    LicenseStatusEnum:
+      enum:
+      - ACTIVE
+      - EXPIRED
+      - SUSPENDED
+      - REVOKED
+      type: string
+      description: |-
+        * `ACTIVE` - Activa
+        * `EXPIRED` - Expirada
+        * `SUSPENDED` - Suspendida
+        * `REVOKED` - Revocada
+    LoginRequest:
+      type: object
+      description: Emite el par JWT y registra el inicio de sesión (y los fallos)
+        en auditoría.
+      properties:
+        email:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    LogoutRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          title: Nombre
+          maxLength: 150
+        last_name:
+          type: string
+          title: Apellido
+          maxLength: 150
+        phone:
+          type: string
+          title: Teléfono
+          maxLength: 30
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Activo
+          description: Indica si el usuario debe ser tratado como un usuario activo.
+            Desactive este campo en lugar de eliminar usuarios.
+        is_superadmin:
+          type: boolean
+          readOnly: true
+          title: Superadministrador de plataforma
+          description: Acceso global a todas las instituciones (rol SUPERADMIN).
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Fecha de creación
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Último ingreso
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipBrief'
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - id
+      - is_active
+      - is_superadmin
+      - last_login
+      - memberships
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          readOnly: true
+        user_email:
+          type: string
+          format: email
+          readOnly: true
+        user_name:
+          type: string
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - institution
+      - updated_at
+      - user
+      - user_email
+      - user_name
+    MembershipBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+        institution_name:
+          type: string
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+      required:
+      - id
+      - institution
+      - institution_name
+    MembershipRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          writeOnly: true
+          minLength: 1
+          description: Email de un usuario existente
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+    PaginatedAcademicGroupList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicGroup'
+    PaginatedAcademicPeriodList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicPeriod'
+    PaginatedAuditLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+    PaginatedClassroomList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Classroom'
+    PaginatedInstitutionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Institution'
+    PaginatedInstitutionUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstitutionUser'
+    PaginatedMembershipList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+    PaginatedScheduleGenerationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleGeneration'
+    PaginatedScheduleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Schedule'
+    PaginatedScheduleSessionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleSession'
+    PaginatedSchedulingConfigurationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingConfiguration'
+    PaginatedSubjectList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subject'
+    PaginatedTeacherAvailabilityList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeacherAvailability'
+    PaginatedTeacherList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Teacher'
+    PaginatedTeachingAssignmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeachingAssignment'
+    PaginatedTimeSlotList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeSlot'
+    PatchedAcademicGroupRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        academic_period:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          minLength: 1
+          description: Materia.grupo (etiqueta).
+          maxLength: 40
+        grade_or_semester:
+          type: string
+          maxLength: 40
+        student_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        shift:
+          allOf:
+          - $ref: '#/components/schemas/ShiftEnum'
+          description: |-
+            Materia.turno
+
+            * `MATUTINO` - Matutino
+            * `VESPERTINO` - Vespertino
+        educational_program:
+          type: string
+          minLength: 1
+          description: Materia.programa_educativo
+          maxLength: 80
+        is_active:
+          type: boolean
+    PatchedAcademicPeriodRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        is_active:
+          type: boolean
+    PatchedClassroomRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        building:
+          type: string
+          minLength: 1
+          description: Salon.edificio
+          maxLength: 40
+        code:
+          type: string
+          minLength: 1
+          description: Salon.numero_interior
+          maxLength: 40
+        capacity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: No lo aplica el solver.
+        classroom_type:
+          $ref: '#/components/schemas/ClassroomTypeEnum'
+        is_active:
+          type: boolean
+    PatchedInstitutionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nombre
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          title: Código
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        legal_name:
+          type: string
+          title: Razón social
+          maxLength: 255
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+    PatchedMembershipRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          writeOnly: true
+          minLength: 1
+          description: Email de un usuario existente
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+    PatchedSchedulingConfigurationRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        academic_period:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        solver_timeout_seconds:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        solver_threads:
+          type: integer
+          maximum: 64
+          minimum: 1
+        random_seed:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        hard_constraints_options:
+          description: '{"turno_duro": bool, "disponibilidad_dura": bool, "conflicto_grupo":
+            bool, "modo_duras": "estricto"|"penalizado"}'
+        soft_constraints_options:
+          description: 'Reservado: el motor actual no tiene parámetros soft.'
+        is_active:
+          type: boolean
+    PatchedSubjectRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        description:
+          type: string
+        hours_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        session_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+          description: 'Materia.bloque_hora: duración de cada sesión en horas (el
+            solver solo tiene franjas de 1 y 2 h).'
+        sessions_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Informativo. El solver divide las horas por bloque_hora (split_sesiones).
+        is_active:
+          type: boolean
+    PatchedTeacherAvailabilityRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        teacher:
+          type: string
+          format: uuid
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        availability_type:
+          $ref: '#/components/schemas/AvailabilityTypeEnum'
+        is_active:
+          type: boolean
+    PatchedTeacherRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        employee_number:
+          type: string
+          minLength: 1
+          maxLength: 40
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        max_hours_per_day:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: No lo aplica el solver.
+        max_hours_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: No lo aplica el solver.
+        is_active:
+          type: boolean
+    PatchedTeachingAssignmentRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        academic_period:
+          type: string
+          format: uuid
+        teacher:
+          type: string
+          format: uuid
+        subject:
+          type: string
+          format: uuid
+        academic_group:
+          type: string
+          format: uuid
+        classroom:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Preferencia informativa: el solver no admite salón fijo por
+            asignación.'
+        required_hours:
+          type: integer
+          minimum: 1
+        is_active:
+          type: boolean
+    PatchedTimeSlotRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        is_active:
+          type: boolean
+    RegisterInstitutionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Nombre
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          title: Código
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        legal_name:
+          type: string
+          title: Razón social
+          maxLength: 255
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - code
+      - name
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+        institution:
+          $ref: '#/components/schemas/RegisterInstitutionRequest'
+      required:
+      - email
+      - first_name
+      - institution
+      - last_name
+      - password
+    RoleEnum:
+      enum:
+      - INSTITUTION_ADMIN
+      - COORDINATOR
+      - VIEWER
+      type: string
+      description: |-
+        * `INSTITUTION_ADMIN` - Administrador de institución
+        * `COORDINATOR` - Coordinador
+        * `VIEWER` - Consulta
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        academic_period:
+          type: string
+          format: uuid
+          readOnly: true
+        generation:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleStatusEnum'
+          readOnly: true
+        score:
+          type: string
+          readOnly: true
+        solver_status:
+          type: string
+          readOnly: true
+        session_count:
+          type: integer
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - academic_period
+      - created_at
+      - created_by
+      - generation
+      - id
+      - institution
+      - name
+      - published_at
+      - score
+      - session_count
+      - solver_status
+      - status
+      - version
+    ScheduleDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        academic_period:
+          type: string
+          format: uuid
+          readOnly: true
+        generation:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ScheduleStatusEnum'
+          readOnly: true
+        score:
+          type: string
+          readOnly: true
+        solver_status:
+          type: string
+          readOnly: true
+        session_count:
+          type: integer
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        schedule_data:
+          readOnly: true
+      required:
+      - academic_period
+      - created_at
+      - created_by
+      - generation
+      - id
+      - institution
+      - name
+      - published_at
+      - schedule_data
+      - score
+      - session_count
+      - solver_status
+      - status
+      - version
+    ScheduleGeneration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        academic_period:
+          type: string
+          format: uuid
+          readOnly: true
+        configuration:
+          type: string
+          format: uuid
+          readOnly: true
+        requested_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/GenerationStatusEnum'
+          readOnly: true
+          default: PENDING
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        execution_time_ms:
+          type: integer
+          readOnly: true
+          nullable: true
+        solver_status:
+          allOf:
+          - $ref: '#/components/schemas/SolverStatusEnum'
+          readOnly: true
+        score:
+          type: string
+          readOnly: true
+        conflict_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        error_message:
+          type: string
+          readOnly: true
+        solver_metadata:
+          readOnly: true
+        schedule_id:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - academic_period
+      - configuration
+      - conflict_count
+      - created_at
+      - error_message
+      - execution_time_ms
+      - finished_at
+      - id
+      - institution
+      - requested_by
+      - schedule_id
+      - score
+      - solver_metadata
+      - solver_status
+      - started_at
+      - status
+      - updated_at
+    ScheduleSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        teaching_assignment:
+          type: string
+          format: uuid
+          readOnly: true
+        teacher:
+          type: string
+          format: uuid
+          readOnly: true
+        teacher_name:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          format: uuid
+          readOnly: true
+        subject_name:
+          type: string
+          readOnly: true
+        academic_group:
+          type: string
+          format: uuid
+          readOnly: true
+        group_code:
+          type: string
+          readOnly: true
+        classroom:
+          type: string
+          format: uuid
+          readOnly: true
+        classroom_code:
+          type: string
+          readOnly: true
+        weekday:
+          allOf:
+          - $ref: '#/components/schemas/WeekdayEnum'
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+          readOnly: true
+        end_time:
+          type: string
+          format: time
+          readOnly: true
+        duration:
+          type: integer
+          readOnly: true
+          description: Horas
+        shift:
+          type: string
+          readOnly: true
+        solver_timeslot_id:
+          type: integer
+          readOnly: true
+      required:
+      - academic_group
+      - classroom
+      - classroom_code
+      - duration
+      - end_time
+      - group_code
+      - id
+      - shift
+      - solver_timeslot_id
+      - start_time
+      - subject
+      - subject_name
+      - teacher
+      - teacher_name
+      - teaching_assignment
+      - weekday
+    ScheduleStatusEnum:
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+      type: string
+      description: |-
+        * `DRAFT` - Borrador
+        * `PUBLISHED` - Publicado
+        * `ARCHIVED` - Archivado
+    SchedulingConfiguration:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        academic_period:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        solver_timeout_seconds:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        solver_threads:
+          type: integer
+          maximum: 64
+          minimum: 1
+        random_seed:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        hard_constraints_options:
+          description: '{"turno_duro": bool, "disponibilidad_dura": bool, "conflicto_grupo":
+            bool, "modo_duras": "estricto"|"penalizado"}'
+        soft_constraints_options:
+          description: 'Reservado: el motor actual no tiene parámetros soft.'
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - academic_period
+      - created_at
+      - id
+      - institution
+      - name
+      - updated_at
+    SchedulingConfigurationRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        academic_period:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        solver_timeout_seconds:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        solver_threads:
+          type: integer
+          maximum: 64
+          minimum: 1
+        random_seed:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        hard_constraints_options:
+          description: '{"turno_duro": bool, "disponibilidad_dura": bool, "conflicto_grupo":
+            bool, "modo_duras": "estricto"|"penalizado"}'
+        soft_constraints_options:
+          description: 'Reservado: el motor actual no tiene parámetros soft.'
+        is_active:
+          type: boolean
+      required:
+      - academic_period
+      - name
+    ShiftEnum:
+      enum:
+      - MATUTINO
+      - VESPERTINO
+      type: string
+      description: |-
+        * `MATUTINO` - Matutino
+        * `VESPERTINO` - Vespertino
+    SolverStatusEnum:
+      enum:
+      - OPTIMO
+      - FACTIBLE
+      - INFACTIBLE
+      - MEJOR_INFACTIBLE
+      - SIN_SOLUCION
+      type: string
+      description: |-
+        * `OPTIMO` - Optimo
+        * `FACTIBLE` - Factible
+        * `INFACTIBLE` - Infactible
+        * `MEJOR_INFACTIBLE` - Mejor Infactible
+        * `SIN_SOLUCION` - Sin Solucion
+    Subject:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        code:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+        hours_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        session_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+          description: 'Materia.bloque_hora: duración de cada sesión en horas (el
+            solver solo tiene franjas de 1 y 2 h).'
+        sessions_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Informativo. El solver divide las horas por bloque_hora (split_sesiones).
+        is_active:
+          type: boolean
+      required:
+      - code
+      - created_at
+      - hours_per_week
+      - id
+      - institution
+      - name
+      - updated_at
+    SubjectRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        description:
+          type: string
+        hours_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+        session_duration:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          format: int64
+          description: 'Materia.bloque_hora: duración de cada sesión en horas (el
+            solver solo tiene franjas de 1 y 2 h).'
+        sessions_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          description: Informativo. El solver divide las horas por bloque_hora (split_sesiones).
+        is_active:
+          type: boolean
+      required:
+      - code
+      - hours_per_week
+      - name
+    Teacher:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        employee_number:
+          type: string
+          maxLength: 40
+        first_name:
+          type: string
+          maxLength: 120
+        last_name:
+          type: string
+          maxLength: 120
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        max_hours_per_day:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: No lo aplica el solver.
+        max_hours_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: No lo aplica el solver.
+        is_active:
+          type: boolean
+      required:
+      - created_at
+      - employee_number
+      - first_name
+      - full_name
+      - id
+      - institution
+      - last_name
+      - updated_at
+    TeacherAvailability:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        teacher:
+          type: string
+          format: uuid
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        availability_type:
+          $ref: '#/components/schemas/AvailabilityTypeEnum'
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - end_time
+      - id
+      - institution
+      - start_time
+      - teacher
+      - updated_at
+      - weekday
+    TeacherAvailabilityRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        teacher:
+          type: string
+          format: uuid
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        availability_type:
+          $ref: '#/components/schemas/AvailabilityTypeEnum'
+        is_active:
+          type: boolean
+      required:
+      - end_time
+      - start_time
+      - teacher
+      - weekday
+    TeacherRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        employee_number:
+          type: string
+          minLength: 1
+          maxLength: 40
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        max_hours_per_day:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: No lo aplica el solver.
+        max_hours_per_week:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+          description: No lo aplica el solver.
+        is_active:
+          type: boolean
+      required:
+      - employee_number
+      - first_name
+      - last_name
+    TeachingAssignment:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        academic_period:
+          type: string
+          format: uuid
+        teacher:
+          type: string
+          format: uuid
+        subject:
+          type: string
+          format: uuid
+        academic_group:
+          type: string
+          format: uuid
+        classroom:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Preferencia informativa: el solver no admite salón fijo por
+            asignación.'
+        required_hours:
+          type: integer
+          minimum: 1
+        is_active:
+          type: boolean
+      required:
+      - academic_group
+      - academic_period
+      - created_at
+      - id
+      - institution
+      - subject
+      - teacher
+      - updated_at
+    TeachingAssignmentRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        academic_period:
+          type: string
+          format: uuid
+        teacher:
+          type: string
+          format: uuid
+        subject:
+          type: string
+          format: uuid
+        academic_group:
+          type: string
+          format: uuid
+        classroom:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Preferencia informativa: el solver no admite salón fijo por
+            asignación.'
+        required_hours:
+          type: integer
+          minimum: 1
+        is_active:
+          type: boolean
+      required:
+      - academic_group
+      - academic_period
+      - subject
+      - teacher
+    TimeSlot:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        institution:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        is_active:
+          type: boolean
+      required:
+      - created_at
+      - end_time
+      - id
+      - institution
+      - start_time
+      - updated_at
+      - weekday
+    TimeSlotRequest:
+      type: object
+      description: Valida que toda FK apunte a objetos de la misma institución (contexto
+        'institution').
+      properties:
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        is_active:
+          type: boolean
+      required:
+      - end_time
+      - start_time
+      - weekday
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    WeekdayEnum:
+      enum:
+      - MONDAY
+      - TUESDAY
+      - WEDNESDAY
+      - THURSDAY
+      - FRIDAY
+      - SATURDAY
+      - SUNDAY
+      type: string
+      description: |-
+        * `MONDAY` - Lunes
+        * `TUESDAY` - Martes
+        * `WEDNESDAY` - Miércoles
+        * `THURSDAY` - Jueves
+        * `FRIDAY` - Viernes
+        * `SATURDAY` - Sábado
+        * `SUNDAY` - Domingo
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
